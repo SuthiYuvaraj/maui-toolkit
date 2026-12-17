@@ -4,6 +4,24 @@ namespace Syncfusion.Maui.Toolkit.UnitTest.Charts
 {
 	public class ChartSeriesUnitTests
 	{
+		[Fact]
+		public void GeneratePoints_WithTypedSelectors_UsesSelectedXAndYValues()
+		{
+			var series = new TestChartSeries
+			{
+				XValueSelector = item => ((DataPoint)item).X,
+				YValueSelector = item => ((DataPoint)item).Y,
+				ItemsSource = new[]
+				{
+					new DataPoint { X = "First", Y = 2 },
+					new DataPoint { X = "Second", Y = 5 }
+				}
+			};
+
+			Assert.Equal(new[] { "First", "Second" }, series.XValues);
+			Assert.Equal(new[] { 2d, 5d }, series.SeriesYValues![0]);
+		}
+
 		private TestChartSeries chartSeries;
 		
 		public ChartSeriesUnitTests()

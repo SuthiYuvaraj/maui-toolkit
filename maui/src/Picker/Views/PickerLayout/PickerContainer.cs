@@ -1,6 +1,5 @@
 ﻿using System.Collections.ObjectModel;
 using System.Collections.Specialized;
-using System.Diagnostics.CodeAnalysis;
 using Syncfusion.Maui.Toolkit.Internals;
 
 namespace Syncfusion.Maui.Toolkit.Picker
@@ -96,10 +95,9 @@ namespace Syncfusion.Maui.Toolkit.Picker
         /// Method to update the items source changed.
         /// </summary>
         /// <param name="columnIndex">The updated column index.</param>
-        [RequiresUnreferencedCode("The GetPropertyValue method is not trim compatible")]
         internal void UpdateItemsSource(int columnIndex)
         {
-            if (columnIndex >= Children.Count)
+            if (columnIndex < 0 || columnIndex >= Children.Count)
             {
                 return;
             }
@@ -117,7 +115,6 @@ namespace Syncfusion.Maui.Toolkit.Picker
         /// Method to invokes while the columns collection changed.
         /// </summary>
         /// <param name="e">The collection changed event arguments.</param>
-        [RequiresUnreferencedCode("The GetPropertyValue method is not trim compatible")]
         internal void OnColumnsCollectionChanged(NotifyCollectionChangedEventArgs e)
         {
             if (Children.Count == 0)
@@ -135,7 +132,7 @@ namespace Syncfusion.Maui.Toolkit.Picker
                 }
 
                 PickerColumn column = _pickerInfo.Columns[e.NewStartingIndex];
-                Insert(e.NewStartingIndex, new PickerLayout(_pickerInfo, column));
+                Insert(e.NewStartingIndex, PickerLayout.Create(_pickerInfo, column));
                 TriggerPickerContainerMeasure();
                 UpdatePickerSelectionViewDraw();
             }
@@ -194,7 +191,6 @@ namespace Syncfusion.Maui.Toolkit.Picker
         /// Method to the update the picker container.
         /// </summary>
         /// <param name="newColumns">The new columns details.</param>
-        [RequiresUnreferencedCode("The GetPropertyValue method is not trim compatible")]
         internal void ResetPickerColumns(ObservableCollection<PickerColumn> newColumns)
         {
             int columnsCount = newColumns.Count;
@@ -234,7 +230,7 @@ namespace Syncfusion.Maui.Toolkit.Picker
                 for (int index = Children.Count; index < columnsCount; index++)
                 {
                     PickerColumn pickerColumn = newColumns[index];
-                    Add(new PickerLayout(_pickerInfo, pickerColumn));
+                    Add(PickerLayout.Create(_pickerInfo, pickerColumn));
                 }
             }
 
@@ -414,12 +410,11 @@ namespace Syncfusion.Maui.Toolkit.Picker
         /// <summary>
         /// Method to add children for the current layout.
         /// </summary>
-        [UnconditionalSuppressMessage("Trimming", "IL2026:Members annotated with 'RequiresUnreferencedCodeAttribute' require dynamic access otherwise can break functionality when trimming application code", Justification = "<Pending>")]
         void GenerateChildren()
         {
             foreach (PickerColumn item in _pickerInfo.Columns)
             {
-                Add(new PickerLayout(_pickerInfo, item));
+                Add(PickerLayout.Create(_pickerInfo, item));
             }
         }
 

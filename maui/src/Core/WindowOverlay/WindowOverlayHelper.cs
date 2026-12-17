@@ -1,4 +1,4 @@
-﻿using System.Diagnostics.CodeAnalysis;
+﻿using System.Reflection;
 using Microsoft.Maui.Handlers;
 
 #if ANDROID
@@ -28,10 +28,12 @@ namespace Syncfusion.Maui.Toolkit.Internals
     {
 		#region Fields
 
+		static readonly PropertyInfo? IsWindowActivatedProperty = typeof(Microsoft.Maui.Controls.Window)
+			.GetProperty("IsActivated", BindingFlags.NonPublic | BindingFlags.Instance);
+
 		/// <summary>
 		/// Gets the application window.
 		/// </summary>
-		[UnconditionalSuppressMessage("Trimming", "IL2026:Members annotated with 'RequiresUnreferencedCodeAttribute' require dynamic access otherwise can break functionality when trimming application code", Justification = "<Pending>")]
 		internal static IWindow? _window
 		{
 			get => GetActiveWindow();
@@ -81,8 +83,6 @@ namespace Syncfusion.Maui.Toolkit.Internals
 		/// Helps to get the current active window.
 		/// </summary>
 		/// <returns> Current active window.</returns>
-		[DynamicDependency("IsActivated", typeof(Microsoft.Maui.Controls.Window))]
-		[RequiresUnreferencedCode("Uses reflection to access Window.IsActivated property")]
 		static IWindow? GetActiveWindow()
         {
             var windowCollection = (IPlatformApplication.Current?.Application as Microsoft.Maui.Controls.Application)?.Windows;
@@ -97,14 +97,9 @@ namespace Syncfusion.Maui.Toolkit.Internals
                             return window;
                         }
 
-                        var propertyInfo = window.GetType().GetProperty("IsActivated", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-                        if (propertyInfo is not null)
+                        if (IsWindowActivatedProperty?.GetValue(window) is true)
                         {
-                            var isActivated = (bool)(propertyInfo?.GetValue(window))!;
-                            if (isActivated)
-                            {
-                                return window;
-                            }
+                            return window;
                         }
                     }
                 }

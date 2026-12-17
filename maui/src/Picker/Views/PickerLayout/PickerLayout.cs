@@ -2,6 +2,7 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
+using Syncfusion.Maui.Toolkit.Internals;
 
 namespace Syncfusion.Maui.Toolkit.Picker;
 
@@ -46,13 +47,12 @@ internal class PickerLayout : SfView, IPickerLayout
     /// </summary>
     /// <param name="pickerViewInfo">The picker view info.</param>
     /// <param name="pickerColumn">The picker column.</param>
-    [RequiresUnreferencedCode("The GetPropertyValue method is not trim compatible")]
-    internal PickerLayout(IPicker pickerViewInfo, PickerColumn pickerColumn)
+    /// <param name="itemsSource">The resolved display text for the column.</param>
+    PickerLayout(IPicker pickerViewInfo, PickerColumn pickerColumn, ObservableCollection<string> itemsSource)
     {
         _pickerViewInfo = pickerViewInfo;
         _column = pickerColumn;
-        _itemsSource = new ObservableCollection<string>();
-        UpdateItemSource(false);
+        _itemsSource = itemsSource;
         DrawingOrder = DrawingOrder.AboveContent;
 #if IOS
         IgnoreSafeArea = true;
@@ -89,6 +89,11 @@ internal class PickerLayout : SfView, IPickerLayout
     #endregion
 
     #region Internal Methods
+
+	internal static PickerLayout Create(IPicker pickerViewInfo, PickerColumn pickerColumn)
+	{
+		return new PickerLayout(pickerViewInfo, pickerColumn, GetItemSource(pickerColumn));
+	}
 
     /// <summary>
     /// Method to update the column header height.
@@ -198,47 +203,9 @@ internal class PickerLayout : SfView, IPickerLayout
     /// Method to update the item source.
     /// </summary>
     /// <param name="isNeedResetColumn">Used to reset the picker scroll view.</param>
-    [RequiresUnreferencedCode("The GetPropertyValue method is not trim compatible")]
     internal void UpdateItemSource(bool isNeedResetColumn)
     {
-        ObservableCollection<string> dataSource = new ObservableCollection<string>();
-        if (_column.ItemsSource != null && _column.ItemsSource is ICollection collection)
-        {
-            if (!string.IsNullOrEmpty(_column.DisplayMemberPath))
-            {
-                PropertyInfo? property = null;
-                foreach (var item in collection)
-                {
-                    if (property == null)
-                    {
-                        property = item.GetType().GetProperty(_column.DisplayMemberPath);
-                    }
-
-                    if (property == null)
-                    {
-                        continue;
-                    }
-
-                    string? value = property.GetValue(item) as string;
-                    if (value != null)
-                    {
-                        dataSource.Add(value);
-                    }
-                }
-            }
-
-            if (dataSource.Count == 0)
-            {
-                foreach (var item in collection)
-                {
-                    string? text = item?.ToString();
-                    if (text != null)
-                    {
-                        dataSource.Add(text);
-                    }
-                }
-            }
-        }
+        var dataSource = GetItemSource(_column);
 
         if (PickerHelper.IsCollectionEquals(_itemsSource, dataSource))
         {
@@ -265,6 +232,65 @@ internal class PickerLayout : SfView, IPickerLayout
 
         TriggerPickerLayoutMeasure();
     }
+
+	internal static ObservableCollection<string> GetItemSource(PickerColumn column)
+	{
+		var dataSource = new ObservableCollection<string>();
+		if (column.ItemsSource is not ICollection collection)
+		{
+			return dataSource;
+		}
+
+		if (column.DisplayMemberSelector is { } selector)
+		{
+			foreach (var item in collection)
+			{
+				dataSource.Add(item is null ? string.Empty : selector(item)?.ToString() ?? string.Empty);
+			}
+
+			return dataSource;
+		}
+
+		var displayMemberPath = column.DisplayMemberPath;
+		if (!string.IsNullOrEmpty(displayMemberPath))
+		{
+			if (LegacyMemberPath.IsSupported)
+			{
+				AddLegacyDisplayValues(collection, displayMemberPath, dataSource);
+			}
+			else
+			{
+				throw LegacyMemberPath.CreateException(nameof(PickerColumn.DisplayMemberPath), nameof(PickerColumn.DisplayMemberSelector));
+			}
+		}
+
+		if (dataSource.Count == 0)
+		{
+			foreach (var item in collection)
+			{
+				if (item?.ToString() is string text)
+				{
+					dataSource.Add(text);
+				}
+			}
+		}
+
+		return dataSource;
+	}
+
+	[RequiresUnreferencedCode("DisplayMemberPath uses reflection on item properties. Use DisplayMemberSelector instead.")]
+	static void AddLegacyDisplayValues(ICollection collection, string path, ObservableCollection<string> dataSource)
+	{
+		PropertyInfo? property = null;
+		foreach (var item in collection)
+		{
+			property ??= item.GetType().GetProperty(path);
+			if (property?.GetValue(item) is string value)
+			{
+				dataSource.Add(value);
+			}
+		}
+	}
 
     /// <summary>
     /// Method to update the selected index changed.

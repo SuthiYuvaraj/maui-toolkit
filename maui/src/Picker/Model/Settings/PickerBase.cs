@@ -2,7 +2,6 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
-using System.Diagnostics.CodeAnalysis;
 using System.Windows.Input;
 using Syncfusion.Maui.Toolkit.Graphics.Internals;
 using ITextElement = Syncfusion.Maui.Toolkit.Graphics.Internals.ITextElement;
@@ -2118,7 +2117,6 @@ namespace Syncfusion.Maui.Toolkit.Picker
         /// <param name="bindable">The picker settings object.</param>
         /// <param name="oldValue">Property old value.</param>
         /// <param name="newValue">Property new value.</param>
-        [UnconditionalSuppressMessage("Trimming", "IL2026:Members annotated with 'RequiresUnreferencedCodeAttribute' require dynamic access otherwise can break functionality when trimming application code", Justification = "<Pending>")]
         static void OnColumnsChanged(BindableObject bindable, object oldValue, object newValue)
         {
             PickerBase? picker = bindable as PickerBase;
@@ -2982,7 +2980,6 @@ namespace Syncfusion.Maui.Toolkit.Picker
         /// </summary>
         /// <param name="sender">The picker column item source object.</param>
         /// <param name="e">The collection changed event arguments.</param>
-        [UnconditionalSuppressMessage("Trimming", "IL2026:Members annotated with 'RequiresUnreferencedCodeAttribute' require dynamic access otherwise can break functionality when trimming application code", Justification = "<Pending>")]
         void OnItemsSourceCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
             PickerColumn? pickerColumn = sender as PickerColumn;
@@ -3001,7 +2998,6 @@ namespace Syncfusion.Maui.Toolkit.Picker
         /// </summary>
         /// <param name="sender">The picker column object.</param>
         /// <param name="e">The collection changed event arguments.</param>
-        [UnconditionalSuppressMessage("Trimming", "IL2026:Members annotated with 'RequiresUnreferencedCodeAttribute' require dynamic access otherwise can break functionality when trimming application code", Justification = "<Pending>")]
         void OnColumnPropertyChanged(object? sender, PickerPropertyChangedEventArgs e)
         {
             PickerColumn? column = sender as PickerColumn;
@@ -3088,6 +3084,10 @@ namespace Syncfusion.Maui.Toolkit.Picker
                 UpdatePopupSize();
                 _pickerContainer?.UpdateItemsSource(column._columnIndex);
             }
+			else if (e.PropertyName == nameof(PickerColumn.DisplayMemberSelector))
+			{
+				_pickerContainer?.UpdateItemsSource(column._columnIndex);
+			}
             else if (e.PropertyName == nameof(PickerColumn.Width))
             {
                 UpdatePopupSize();
@@ -3144,7 +3144,6 @@ namespace Syncfusion.Maui.Toolkit.Picker
         /// </summary>
         /// <param name="sender">The picker column object.</param>
         /// <param name="e">The collection changed event arguments.</param>
-        [UnconditionalSuppressMessage("Trimming", "IL2026:Members annotated with 'RequiresUnreferencedCodeAttribute' require dynamic access otherwise can break functionality when trimming application code", Justification = "<Pending>")]
         void OnColumnsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
             if (e.Action == NotifyCollectionChangedAction.Add)

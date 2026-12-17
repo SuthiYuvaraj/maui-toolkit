@@ -72,6 +72,17 @@ namespace Syncfusion.Maui.Toolkit.Picker
                 string.Empty,
                 propertyChanged: OnDisplayMemberPathChanged);
 
+		/// <summary>
+		/// Identifies the <see cref="DisplayMemberSelector"/> bindable property.
+		/// </summary>
+		public static readonly BindableProperty DisplayMemberSelectorProperty =
+			BindableProperty.Create(
+				nameof(DisplayMemberSelector),
+				typeof(Func<object, object?>),
+				typeof(PickerColumn),
+				propertyChanged: static (bindable, _, _) =>
+					((PickerColumn)bindable).RaisePropertyChanged(nameof(DisplayMemberSelector)));
+
         /// <summary>
         /// Identifies the <see cref="SelectedIndex"/> dependency property.
         /// </summary>
@@ -248,6 +259,7 @@ namespace Syncfusion.Maui.Toolkit.Picker
         /// <summary>
         /// Gets or sets the value to specify the path value for items source.
         /// </summary>
+        /// <remarks>This path is resolved via reflection. Use <see cref="DisplayMemberSelector"/> when trimming or using Native AOT.</remarks>
         /// <value>The default value of <see cref="PickerColumn.DisplayMemberPath"/> is an string.empty.</value>
         /// <example>
         /// The following example demonstrates how to set the display member path of the picker column.
@@ -272,6 +284,21 @@ namespace Syncfusion.Maui.Toolkit.Picker
             get { return (string)GetValue(DisplayMemberPathProperty); }
             set { SetValue(DisplayMemberPathProperty, value); }
         }
+
+		/// <summary>
+		/// Gets or sets a delegate that selects the value to display for each picker item without using a string path.
+		/// </summary>
+		/// <remarks>
+		/// When set, this takes precedence over <see cref="DisplayMemberPath"/>.
+		/// Values are converted to text with <see cref="object.ToString"/>.
+		/// A null item or selected value displays as empty text.
+		/// </remarks>
+		/// <example><code>column.DisplayMemberSelector = item => ((Product)item).Name;</code></example>
+		public Func<object, object?>? DisplayMemberSelector
+		{
+			get => (Func<object, object?>?)GetValue(DisplayMemberSelectorProperty);
+			set => SetValue(DisplayMemberSelectorProperty, value);
+		}
 
         /// <summary>
         /// Gets or sets the selected item of the columns on SfPicker.

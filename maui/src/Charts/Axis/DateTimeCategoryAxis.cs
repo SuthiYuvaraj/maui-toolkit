@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 
 namespace Syncfusion.Maui.Toolkit.Charts;
 
@@ -276,7 +275,6 @@ public partial class DateTimeCategoryAxis : ChartAxis
 		return AxisInterval;
 	}
 
-	[RequiresUnreferencedCode("The GenerateVisibleLabels is not trim compatible")]
 	internal override void GenerateVisibleLabels()
 	{
 		if (VisibleRange.IsEmpty)
@@ -284,7 +282,7 @@ public partial class DateTimeCategoryAxis : ChartAxis
 			return;
 		}
 
-		_isOverriddenOnCreateLabelsMethod = ChartUtils.IsOverriddenMethod(this, "OnCreateLabels");
+		_isOverriddenOnCreateLabelsMethod = HasDeclaredLabelOverride();
 
 		DoubleRange visibleRange = VisibleRange;
 		double actualInterval = ActualInterval;

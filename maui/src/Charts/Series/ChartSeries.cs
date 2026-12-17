@@ -140,6 +140,21 @@ namespace Syncfusion.Maui.Toolkit.Charts
 			null,
 			OnXBindingPathChanged);
 
+		/// <summary>Identifies the <see cref="XValueSelector"/> bindable property.</summary>
+		public static readonly BindableProperty XValueSelectorProperty = BindableProperty.Create(
+			nameof(XValueSelector), typeof(Func<object, object?>), typeof(ChartSeries),
+			propertyChanged: OnValueSelectorChanged);
+
+		/// <summary>Identifies the <see cref="YValueSelector"/> bindable property.</summary>
+		public static readonly BindableProperty YValueSelectorProperty = BindableProperty.Create(
+			nameof(YValueSelector), typeof(Func<object, object?>), typeof(ChartSeries),
+			propertyChanged: OnValueSelectorChanged);
+
+		/// <summary>Identifies the <see cref="YValueSelectors"/> bindable property.</summary>
+		public static readonly BindableProperty YValueSelectorsProperty = BindableProperty.Create(
+			nameof(YValueSelectors), typeof(Func<object, object?>[]), typeof(ChartSeries),
+			propertyChanged: OnValueSelectorChanged);
+
 		/// <summary>
 		/// Identifies the <see cref="Fill"/> bindable property.
 		/// </summary>
@@ -341,6 +356,11 @@ namespace Syncfusion.Maui.Toolkit.Charts
 		public static readonly BindableProperty PointColorPathProperty =
 			BindableProperty.Create(nameof(PointColorPath), typeof(string), typeof(ChartSeries), null, BindingMode.Default, null, OnPointColorPathChanged);
 
+		/// <summary>Identifies the <see cref="PointColorSelector"/> bindable property.</summary>
+		public static readonly BindableProperty PointColorSelectorProperty = BindableProperty.Create(
+			nameof(PointColorSelector), typeof(Func<object, object?>), typeof(ChartSeries),
+			propertyChanged: OnValueSelectorChanged);
+
 		/// <summary>
 		/// Identifies the <see cref="ListenPropertyChange"/> bindable property.
 		/// </summary>
@@ -447,6 +467,34 @@ namespace Syncfusion.Maui.Toolkit.Charts
 		{
 			get { return (string)GetValue(XBindingPathProperty); }
 			set { SetValue(XBindingPathProperty, value); }
+		}
+
+		/// <summary>Gets or sets the reflection-free X-value selector. It takes precedence over <see cref="XBindingPath"/>.</summary>
+		public Func<object, object?>? XValueSelector
+		{
+			get => (Func<object, object?>?)GetValue(XValueSelectorProperty);
+			set => SetValue(XValueSelectorProperty, value);
+		}
+
+		/// <summary>Gets or sets the reflection-free Y-value selector. It takes precedence over the first Y binding path.</summary>
+		public Func<object, object?>? YValueSelector
+		{
+			get => (Func<object, object?>?)GetValue(YValueSelectorProperty);
+			set => SetValue(YValueSelectorProperty, value);
+		}
+
+		/// <summary>Gets or sets reflection-free Y-value selectors for series with multiple Y binding paths.</summary>
+		public Func<object, object?>[]? YValueSelectors
+		{
+			get => (Func<object, object?>[]?)GetValue(YValueSelectorsProperty);
+			set => SetValue(YValueSelectorsProperty, value);
+		}
+
+		/// <summary>Gets or sets the reflection-free point-color selector. It takes precedence over <see cref="PointColorPath"/>.</summary>
+		public Func<object, object?>? PointColorSelector
+		{
+			get => (Func<object, object?>?)GetValue(PointColorSelectorProperty);
+			set => SetValue(PointColorSelectorProperty, value);
 		}
 
 		/// <summary>
@@ -2028,6 +2076,11 @@ namespace Syncfusion.Maui.Toolkit.Charts
 
 				chartSeries.OnBindingPathChanged();
 			}
+		}
+
+		static void OnValueSelectorChanged(BindableObject bindable, object oldValue, object newValue)
+		{
+			(bindable as ChartSeries)?.OnBindingPathChanged();
 		}
 
 		static void OnFillPropertyChanged(BindableObject bindable, object oldValue, object newValue)

@@ -12,6 +12,27 @@ namespace Syncfusion.Maui.Toolkit.UnitTest.SparkCharts
 
     public class SfSparkChartUnitTest
     {
+		[Fact]
+		public void GeneratePoints_WithValueSelectors_UsesSelectedNumericCoordinates()
+		{
+			var chart = new SfSparkLineChart
+			{
+				YBindingPath = nameof(SparkChartTestData.OtherValue),
+				XValueSelector = item => ((SparkChartTestData)item).OtherValue,
+				YValueSelector = item => ((SparkChartTestData)item).Value,
+				ItemsSource = new[]
+				{
+					new SparkChartTestData { Value = 2, OtherValue = 10 },
+					new SparkChartTestData { Value = 5, OtherValue = 20 }
+				}
+			};
+
+			chart.GeneratePoints();
+
+			Assert.Equal(new[] { 10d, 20d }, chart.xValues);
+			Assert.Equal(new[] { 2d, 5d }, chart.yValues);
+		}
+
         // Concrete implementation for testing the abstract base class.
         // Internal test class that exposes protected members of SfSparkChart for unit testing.
         private class TestSparkChart : SfSparkChart

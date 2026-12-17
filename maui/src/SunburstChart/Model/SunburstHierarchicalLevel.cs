@@ -6,6 +6,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Reflection;
 using Microsoft.Maui.Controls;
+using Syncfusion.Maui.Toolkit.Internals;
 
 namespace Syncfusion.Maui.Toolkit.SunburstChart
 {
@@ -61,7 +62,7 @@ namespace Syncfusion.Maui.Toolkit.SunburstChart
         /// <summary>
         /// Gets or sets <see cref="CurrentActualData"/> property metadata.
         /// </summary>
-        internal IEnumerable<PropertyInfo>? ItemProperties { get; set; }
+        IEnumerable<PropertyInfo>? ItemProperties { get; set; }
 
         /// <summary>
         /// Gets or sets the current grouping items source.
@@ -69,7 +70,11 @@ namespace Syncfusion.Maui.Toolkit.SunburstChart
         internal IEnumerable? CurrentActualData
         {
             get => _currentActualData;
-            set => SetCurrentActualData(value);
+            set
+            {
+                _currentActualData = value;
+                ItemProperties = null;
+            }
         }
 
         #endregion
@@ -89,6 +94,11 @@ namespace Syncfusion.Maui.Toolkit.SunburstChart
                 null, 
                 propertyChanged: OnGroupPathChanged);
 
+		/// <summary>Identifies the <see cref="GroupMemberSelector"/> bindable property.</summary>
+		public static readonly BindableProperty GroupMemberSelectorProperty = BindableProperty.Create(
+			nameof(GroupMemberSelector), typeof(Func<object, IComparable?>), typeof(SunburstHierarchicalLevel),
+			propertyChanged: static (bindable, _, _) => ((SunburstHierarchicalLevel)bindable).RefreshChart());
+
 		/// <summary>
 		/// Identifies the <see cref="Fill"/> bindable property.
 		/// </summary>
@@ -106,6 +116,13 @@ namespace Syncfusion.Maui.Toolkit.SunburstChart
         {
             get { return (string)GetValue(GroupMemberPathProperty); }
             set { SetValue(GroupMemberPathProperty, value); }
+        }
+
+        /// <summary>Gets or sets the reflection-free grouping key selector. Takes precedence over <see cref="GroupMemberPath"/>.</summary>
+        public Func<object, IComparable?>? GroupMemberSelector
+        {
+			get => (Func<object, IComparable?>?)GetValue(GroupMemberSelectorProperty);
+			set => SetValue(GroupMemberSelectorProperty, value);
         }
 
 		/// <summary>
@@ -153,16 +170,24 @@ namespace Syncfusion.Maui.Toolkit.SunburstChart
         /// Method used to group the items based on the levels.
         /// </summary>
         /// <param name="groupingPath">Group path.</param>
+        /// <param name="groupSelector">Optional reflection-free grouping key selector.</param>
         /// <returns>Collection of sunburst items.</returns>
-        internal List<SunburstItem>? GenerateItem(string? groupingPath)
+        internal List<SunburstItem>? GenerateItem(string? groupingPath, Func<object, IComparable?>? groupSelector = null)
         {
+            if (groupSelector is null && groupingPath is not null)
+            {
+                PrepareLegacyProperties(nameof(GroupMemberPath), nameof(GroupMemberSelector));
+            }
+
             var itemsSource = CurrentActualData?.GetEnumerator();
 
-            if (groupingPath != null && itemsSource != null)
+            if ((groupSelector != null || groupingPath != null) && itemsSource != null)
             {
                 while (itemsSource.MoveNext())
                 {
-                    var pathKey = GetValue(groupingPath, itemsSource.Current) as IComparable;
+                    var pathKey = groupSelector != null
+                        ? groupSelector(itemsSource.Current)
+                        : GetValue(groupingPath, itemsSource.Current) as IComparable;
                     var groupKey = from key in _groupInfoKeys where key.Equals(pathKey ?? string.Empty) select key;
                     var comparable = groupKey as IComparable[] ?? groupKey.ToArray();
                     var index = comparable.Any() && _groupInfoKeys != null ? _groupInfoKeys.IndexOf(comparable.First()) : -1;
@@ -197,8 +222,14 @@ namespace Syncfusion.Maui.Toolkit.SunburstChart
         /// </summary>
         /// <param name="groupedItems">Sunburst items.</param>
         /// <param name="valuePath">Absolute path of the y value.</param>
-        internal void GetKeyValue(List<SunburstItem>? groupedItems, string? valuePath)
+        /// <param name="valueSelector">Optional reflection-free value selector.</param>
+        internal void GetKeyValue(List<SunburstItem>? groupedItems, string? valuePath, Func<object, double>? valueSelector = null)
         {
+            if (valueSelector is null && valuePath != null)
+            {
+                PrepareLegacyProperties(nameof(SfSunburstChart.ValueMemberPath), nameof(SfSunburstChart.ValueMemberSelector));
+            }
+
             if (groupedItems != null)
             {
                 foreach (var group in groupedItems)
@@ -207,6 +238,13 @@ namespace Syncfusion.Maui.Toolkit.SunburstChart
                     {
                         foreach (var item in group.Values)
                         {
+                            if (item != null && valueSelector != null)
+                            {
+                                var value = Math.Abs(valueSelector(item));
+                                group.KeyValue += double.IsNaN(value) ? 0 : value;
+                                continue;
+                            }
+
                             try
                             {
                                 if (valuePath != null && item != null)
@@ -316,10 +354,15 @@ namespace Syncfusion.Maui.Toolkit.SunburstChart
 				if (newValue != null)
 				{
 					sunburstHierarchical.GroupingPath = newValue?.ToString();
-					sunburstHierarchical.SunburstChart?.GenerateSunburstItems();
-					sunburstHierarchical.SunburstChart?.ScheduleUpdate();
+					sunburstHierarchical.RefreshChart();
 				}
 			}
+		}
+
+		void RefreshChart()
+		{
+			SunburstChart?.GenerateSunburstItems();
+			SunburstChart?.ScheduleUpdate();
 		}
 
 		/// <summary>
@@ -347,15 +390,19 @@ namespace Syncfusion.Maui.Toolkit.SunburstChart
             }
         }
 
-        /// <summary>
-        /// Sets the current actual data source and populates the item properties metadata.
-        /// </summary>
-        /// <param name="value">The data source collection.</param>
-		[UnconditionalSuppressMessage("Trimming", "IL2026:Members annotated with 'RequiresUnreferencedCodeAttribute' require dynamic access otherwise can break functionality when trimming application code", Justification = "<Pending>")]
-		void SetCurrentActualData(IEnumerable? value)
+		void PrepareLegacyProperties(string pathProperty, string selectorProperty)
 		{
-			_currentActualData = value;
-			AssignItemProperties(_currentActualData);
+			if (LegacyMemberPath.IsSupported)
+			{
+				if (ItemProperties is null)
+				{
+					AssignItemProperties(_currentActualData);
+				}
+
+				return;
+			}
+
+			throw LegacyMemberPath.CreateException(pathProperty, selectorProperty);
 		}
 
         /// <summary>

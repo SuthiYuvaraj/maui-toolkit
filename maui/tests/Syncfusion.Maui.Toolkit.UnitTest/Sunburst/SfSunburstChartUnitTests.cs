@@ -4,6 +4,27 @@ namespace Syncfusion.Maui.Toolkit.UnitTest.Sunburst
 {
     public class SfSunburstChartUnitTests : BaseUnitTest
     {
+		[Fact]
+		public void GenerateSunburstItems_WithGroupAndValueSelectors_GroupsAndSumsData()
+		{
+			var level = new SunburstHierarchicalLevel
+			{
+				GroupMemberSelector = item => ((SelectorItem)item).Group
+			};
+			var chart = new SfSunburstChart
+			{
+				ValueMemberSelector = item => ((SelectorItem)item).Amount,
+			};
+			chart.Levels.Add(level);
+			chart.ItemsSource = new[] { new SelectorItem("A", 2), new SelectorItem("A", 3), new SelectorItem("B", 7) };
+			chart.GenerateSunburstItems();
+
+			Assert.Collection(level.SunburstItems!,
+				group => { Assert.Equal("A", group.Key); Assert.Equal(5d, group.KeyValue); },
+				group => { Assert.Equal("B", group.Key); Assert.Equal(7d, group.KeyValue); });
+		}
+
+		sealed record SelectorItem(string Group, double Amount);
 
         #region Public Properties
 

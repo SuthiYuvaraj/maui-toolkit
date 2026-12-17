@@ -624,6 +624,26 @@ namespace Syncfusion.Maui.Toolkit.UnitTest
 		}
 
 		[Fact]
+		public void GetChips_WithMemberSelectors_UpdatesTextAndImage()
+		{
+			var icon = ImageSource.FromFile("chip.png");
+			var group = new SfChipGroup
+			{
+				DisplayMemberPath = nameof(string.Length),
+				DisplayMemberSelector = item => ((string)item).ToUpperInvariant(),
+				ImageMemberSelector = _ => icon,
+				ItemsSource = new ObservableCollection<string> { "first" }
+			};
+
+			var chip = Assert.Single(group.GetChips());
+			Assert.Equal("FIRST", chip.Text);
+			Assert.Same(icon, chip.ImageSource);
+
+			group.DisplayMemberSelector = _ => null;
+			Assert.Equal(string.Empty, Assert.Single(group.GetChips()).Text);
+		}
+
+		[Fact]
 		public void GetChips_ShouldReturnChips_WhenItemsSourceIsSet_WithoutDisplayMemberPath()
 		{
 			var chipGroup = new SfChipGroup();

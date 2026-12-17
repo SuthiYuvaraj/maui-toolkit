@@ -5,6 +5,7 @@ using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Windows.Input;
 using Microsoft.Maui.Controls.Internals;
+using Syncfusion.Maui.Toolkit.Internals;
 using Syncfusion.Maui.Toolkit.Themes;
 using SelectionChangedEvent = Syncfusion.Maui.Toolkit.Chips.SelectionChangedEventArgs;
 using SelectionChangingEvent = Syncfusion.Maui.Toolkit.Chips.SelectionChangingEventArgs;
@@ -59,6 +60,16 @@ namespace Syncfusion.Maui.Toolkit.Chips
 				BindingMode.Default,
 				null,
 				OnMemberPathChanged);
+
+		/// <summary>Identifies the <see cref="DisplayMemberSelector"/> bindable property.</summary>
+		public static readonly BindableProperty DisplayMemberSelectorProperty = BindableProperty.Create(
+			nameof(DisplayMemberSelector), typeof(Func<object, object?>), typeof(SfChipGroup),
+			propertyChanged: OnMemberPathChanged);
+
+		/// <summary>Identifies the <see cref="ImageMemberSelector"/> bindable property.</summary>
+		public static readonly BindableProperty ImageMemberSelectorProperty = BindableProperty.Create(
+			nameof(ImageMemberSelector), typeof(Func<object, ImageSource?>), typeof(SfChipGroup),
+			propertyChanged: OnMemberPathChanged);
 
 		/// <summary>
 		/// Identifies the <see cref="Items"/> bindable property.
@@ -722,6 +733,20 @@ namespace Syncfusion.Maui.Toolkit.Chips
 		{
 			get { return (string)GetValue(ImageMemberPathProperty); }
 			set { SetValue(ImageMemberPathProperty, value); }
+		}
+
+		/// <summary>Gets or sets the reflection-free display value selector. Takes precedence over <see cref="DisplayMemberPath"/>.</summary>
+		public Func<object, object?>? DisplayMemberSelector
+		{
+			get => (Func<object, object?>?)GetValue(DisplayMemberSelectorProperty);
+			set => SetValue(DisplayMemberSelectorProperty, value);
+		}
+
+		/// <summary>Gets or sets the reflection-free image selector. Takes precedence over <see cref="ImageMemberPath"/>.</summary>
+		public Func<object, ImageSource?>? ImageMemberSelector
+		{
+			get => (Func<object, ImageSource?>?)GetValue(ImageMemberSelectorProperty);
+			set => SetValue(ImageMemberSelectorProperty, value);
 		}
 
 		/// <summary>
@@ -1412,7 +1437,6 @@ namespace Syncfusion.Maui.Toolkit.Chips
 		/// </summary>
 		/// <param name="propertyName"></param>
 		/// <param name="collection">New value.</param>
-		[RequiresUnreferencedCode("The SubscribeCollectionChanged method is not trim compatible")] 
 		void SubscribeCollectionChanged(string propertyName, INotifyCollectionChanged? collection)
 		{
 			if (collection != null)
@@ -1454,7 +1478,6 @@ namespace Syncfusion.Maui.Toolkit.Chips
 		/// <param name="oldValue">Old value.</param>
 		/// <param name="newValue">New value.</param>
 		/// <param name="propertyName">Property name.</param>
-		[UnconditionalSuppressMessage("Trimming", "IL2026:Members annotated with 'RequiresUnreferencedCodeAttribute' require dynamic access otherwise can break functionality when trimming application code", Justification = "<Pending>")]
 		void ChipGroupCollectionChanged(object oldValue, object newValue, string propertyName)
 		{
 			if (oldValue != null)
@@ -1618,7 +1641,6 @@ namespace Syncfusion.Maui.Toolkit.Chips
 		/// </summary>
 		/// <param name="propertyName">The property name.</param>
 		/// <param name="e">E.</param>
-		[UnconditionalSuppressMessage("Trimming", "IL2026:Members annotated with 'RequiresUnreferencedCodeAttribute' require dynamic access otherwise can break functionality when trimming application code", Justification = "<Pending>")]
 		void CollectionChanged(string? propertyName, NotifyCollectionChangedEventArgs e)
 		{
 			if (e.NewItems != null && e.NewItems.Count > 0)
@@ -1749,7 +1771,6 @@ namespace Syncfusion.Maui.Toolkit.Chips
 		/// |         |          |                       |              |           
 		/// |         |          |      PADDING          |              |           
 		/// +---------+----------+-----------------------+--------------+CORNERRADIUS   
-		[UnconditionalSuppressMessage("Trimming", "IL2026:Members annotated with 'RequiresUnreferencedCodeAttribute' require dynamic access otherwise can break functionality when trimming application code", Justification = "<Pending>")]
 		SfChip GetNewChip(object? chipData)
 		{
 			SfChip chip = InitializeChip();
@@ -1813,13 +1834,16 @@ namespace Syncfusion.Maui.Toolkit.Chips
 			}
 		}
 
-		[RequiresUnreferencedCode("The ConfigureChipWithoutTemplate method is not trim compatible")] 
 		void ConfigureChipWithoutTemplate(SfChip chip, object chipData)
 		{
 			chip.IsItemTemplate = false;
-			if (!string.IsNullOrEmpty(DisplayMemberPath))
+			if (DisplayMemberSelector is { } displaySelector)
 			{
-				chip.Text = GetPropertyValue(DisplayMemberPath, chipData).ToString() ?? string.Empty;
+				chip.Text = displaySelector(chipData)?.ToString() ?? string.Empty;
+			}
+			else if (!string.IsNullOrEmpty(DisplayMemberPath))
+			{
+				chip.Text = GetLegacyChipValue(DisplayMemberPath, chipData, nameof(DisplayMemberPath), nameof(DisplayMemberSelector)).ToString() ?? string.Empty;
 			}
 			else
 			{
@@ -1828,14 +1852,27 @@ namespace Syncfusion.Maui.Toolkit.Chips
 
 			chip.AutomationId = AutomationId + "_" + chip.Text;
 
-			if (!string.IsNullOrEmpty(ImageMemberPath))
+			if (ImageMemberSelector is { } imageSelector)
 			{
-				var imageSource = GetPropertyValue(ImageMemberPath, chipData);
+				chip.SetValue(SfChip.ImageSourceProperty, imageSelector(chipData));
+			}
+			else if (!string.IsNullOrEmpty(ImageMemberPath))
+			{
+				var imageSource = GetLegacyChipValue(ImageMemberPath, chipData, nameof(ImageMemberPath), nameof(ImageMemberSelector));
 
 				chip.ImageSource = imageSource is ImageSource ? (ImageSource)imageSource : (string)imageSource;
 			}
 		}
 
+		static object GetLegacyChipValue(string path, object item, string pathProperty, string selectorProperty)
+		{
+			if (LegacyMemberPath.IsSupported)
+			{
+				return GetPropertyValue(path, item);
+			}
+
+			throw LegacyMemberPath.CreateException(pathProperty, selectorProperty);
+		}
 
 		/// <summary>
 		/// Customization of chip based on the visual mode.
@@ -2336,7 +2373,6 @@ namespace Syncfusion.Maui.Toolkit.Chips
 		/// </summary>
 		/// <param name="oldValue">Old layout.</param>
 		/// <param name="isLayoutChanged">If set to <c>true</c> is layout changed.</param>
-		[UnconditionalSuppressMessage("Trimming", "IL2026:Members annotated with 'RequiresUnreferencedCodeAttribute' require dynamic access otherwise can break functionality when trimming application code", Justification = "<Pending>")]
 		void ClearAndCreateChips(object? oldValue, bool isLayoutChanged)
 		{
 			if (oldValue != null || (_chipGroupChildren != null && _chipGroupChildren.Count > 0))

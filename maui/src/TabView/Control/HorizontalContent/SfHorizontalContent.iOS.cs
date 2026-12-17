@@ -4,7 +4,7 @@ using PointerEventArgs = Syncfusion.Maui.Toolkit.Internals.PointerEventArgs;
 using UIKit;
 using Syncfusion.Maui.Toolkit.Platform;
 using Syncfusion.Maui.Toolkit.TextInputLayout;
-using Microsoft.Maui.Graphics;
+using Microsoft.Maui.Graphics.Platform;
 
 namespace Syncfusion.Maui.Toolkit.TabView
 {
@@ -16,7 +16,6 @@ namespace Syncfusion.Maui.Toolkit.TabView
 		bool _isTapGestureRemoved;
 		UIPanGestureRecognizer? _panGesture;
 		LayoutViewExt? _nativeView;
-		static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, bool> _drawActionTypeCache = new();
 
 		#endregion
 
@@ -77,18 +76,6 @@ namespace Syncfusion.Maui.Toolkit.TabView
                     var touchLocation = uiTouch.LocationInView(uiTouch.View?.Superview);
 					var textInputView = FindSfTextInputLayout(uiTouch.View?.Superview);
                     this._canProcessTouch = true;
-
-					var touchViewType = touchView?.GetType();
-                    if (touchViewType is not null)
-                    {
-						var hasDrawAction = _drawActionTypeCache.GetOrAdd(touchViewType, type =>
-							type.GetProperties().Any(p => p.PropertyType == typeof(Action<ICanvas, RectF>)));
-                        if (hasDrawAction)
-                        {
-                            this._canProcessTouch = false;
-                            return;
-                        }
-					}
 
                     if (textInputView != null)
                     {
@@ -186,7 +173,9 @@ namespace Syncfusion.Maui.Toolkit.TabView
 		/// <returns>True if it's a special view, otherwise false</returns>
 		static bool IsSpecialView(UIKit.UIView? touchView)
 		{
+			// CommunityToolkit DrawingView uses this native base class on iOS and MacCatalyst.
 			return touchView is Syncfusion.Maui.Toolkit.Platform.PlatformGraphicsViewExt ||
+				touchView is PlatformTouchGraphicsView ||
 				touchView is Syncfusion.Maui.Toolkit.Carousel.PlatformCarousel ||
 				touchView is Syncfusion.Maui.Toolkit.Carousel.PlatformCarouselItem ||
 				touchView is Syncfusion.Maui.Toolkit.Platform.NativePlatformGraphicsView;
