@@ -324,6 +324,28 @@ namespace Syncfusion.Maui.Toolkit.Charts
 			set { SetValue(CornerRadiusProperty, value); }
 		}
 
+		/// <summary>
+		/// Sets the item source and maps its items to category labels and column values without reflection.
+		/// </summary>
+		/// <typeparam name="T">The type of the items in the source.</typeparam>
+		/// <param name="source">The sequence of chart items.</param>
+		/// <param name="categorySelector">The function that returns the category label for an item.</param>
+		/// <param name="valueSelector">The function that returns the column value for an item.</param>
+		/// <remarks>
+		/// Use a <see cref="CategoryAxis"/> for the X axis. These selectors replace
+		/// <see cref="ChartSeries.XBindingPath"/> and <see cref="XYDataSeries.YBindingPath"/>
+		/// for this source. Assigning a different source directly via <see cref="ChartSeries.ItemsSource"/>
+		/// restores binding-path behavior.
+		/// </remarks>
+		public void SetCategoryItemsSource<T>(IEnumerable<T> source, Func<T, string> categorySelector, Func<T, double> valueSelector)
+		{
+			ArgumentNullException.ThrowIfNull(source);
+			ArgumentNullException.ThrowIfNull(categorySelector);
+			ArgumentNullException.ThrowIfNull(valueSelector);
+
+			SetCategorySelectors(source, categorySelector, valueSelector);
+		}
+
 		#endregion
 
 		#region Interface Implementation

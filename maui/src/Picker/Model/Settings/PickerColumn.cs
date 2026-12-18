@@ -267,6 +267,10 @@ namespace Syncfusion.Maui.Toolkit.Picker
         /// };
         /// </code>
         /// </example>
+        /// <remarks>
+        /// When trimming the application, preserve the named public property on the item type,
+        /// or supply display strings in <see cref="ItemsSource"/> instead.
+        /// </remarks>
         public string DisplayMemberPath
         {
             get { return (string)GetValue(DisplayMemberPathProperty); }

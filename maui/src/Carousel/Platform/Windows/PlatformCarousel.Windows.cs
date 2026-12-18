@@ -2184,6 +2184,7 @@ namespace Syncfusion.Maui.Toolkit.Carousel
 			CarouselItemsPanel = (SfCarouselPanel)GetTemplateChild("ItemCanvas");
 			CarouselLinearPanel = (SfCarouselLinearPanel)GetTemplateChild("ItemPanel");
 			ScrollViewer = (ScrollViewer)GetTemplateChild("ScrollViewer");
+			UpdateLinearOrientationTrigger();
 
 			if (ScrollViewer != null)
 			{
@@ -2195,6 +2196,14 @@ namespace Syncfusion.Maui.Toolkit.Carousel
 				{
 					ScrollViewer.HorizontalScrollMode = EnableInteraction ? Microsoft.UI.Xaml.Controls.ScrollMode.Enabled : Microsoft.UI.Xaml.Controls.ScrollMode.Disabled;
 				}
+			}
+		}
+
+		void UpdateLinearOrientationTrigger()
+		{
+			if (GetTemplateChild("VerticalOrientationTrigger") is Microsoft.UI.Xaml.StateTrigger trigger)
+			{
+				trigger.IsActive = Orientation == Orientation.Vertical;
 			}
 		}
 
@@ -2284,6 +2293,7 @@ namespace Syncfusion.Maui.Toolkit.Carousel
 		{
 			if (obj is PlatformCarousel instance && args.OldValue.ToString() != args.NewValue.ToString())
 			{
+				instance.UpdateLinearOrientationTrigger();
 				instance.UpdateLayout();
 				instance.InvalidateMeasure();
 				instance.InvalidateArrange();

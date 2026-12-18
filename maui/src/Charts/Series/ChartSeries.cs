@@ -2227,6 +2227,11 @@ namespace Syncfusion.Maui.Toolkit.Charts
 				return;
 			}
 
+			if (_categorySelectors is { } selectors && !ReferenceEquals(selectors.Source, newValue))
+			{
+				_categorySelectors = null;
+			}
+
 			if (EnableAnimation && AnimationDuration > 0 && _segments != null && _segments.Count > 0)
 			{
 				OldSegments = new ObservableCollection<ChartSegment>(_segments);

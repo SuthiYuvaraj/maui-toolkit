@@ -1,4 +1,5 @@
-﻿using Syncfusion.Maui.Toolkit.Charts;
+﻿using System.Collections.ObjectModel;
+using Syncfusion.Maui.Toolkit.Charts;
 
 namespace Syncfusion.Maui.Toolkit.UnitTest.Charts
 {
@@ -9,6 +10,46 @@ namespace Syncfusion.Maui.Toolkit.UnitTest.Charts
 		public ChartSeriesUnitTests()
 		{
 			chartSeries = new TestChartSeries();
+		}
+
+		[Fact]
+		public void SetCategoryItemsSource_WhenCollectionChanges_KeepsLabelsAndValuesAligned()
+		{
+			var source = new ObservableCollection<(string Month, double Value)>
+			{
+				("Jan", 12), ("Feb", 19), ("Mar", 15), ("Apr", 24)
+			};
+			var series = new ColumnSeries();
+			series.SetCategoryItemsSource(source, item => item.Month, item => item.Value);
+
+			Assert.Equal(new[] { "Jan", "Feb", "Mar", "Apr" }, Assert.IsType<List<string>>(series.XValues));
+			Assert.Equal(new double[] { 12, 19, 15, 24 }, series.YValues);
+
+			source.RemoveAt(0);
+			source.Insert(1, ("May", 23));
+			source[2] = ("Jun", 20);
+
+			Assert.Equal(new[] { "Feb", "May", "Jun", "Apr" }, Assert.IsType<List<string>>(series.XValues));
+			Assert.Equal(new double[] { 19, 23, 20, 24 }, series.YValues);
+
+			source.Clear();
+			source.Add(("Jul", 25));
+
+			Assert.Equal("Jul", Assert.Single(Assert.IsType<List<string>>(series.XValues)));
+			Assert.Equal(25d, Assert.Single(series.YValues));
+		}
+
+		[Fact]
+		public void SetCategoryItemsSource_WhenSelectorsAreReplaced_RebuildsExistingSource()
+		{
+			var source = new[] { (Month: "Jan", Value: 12d) };
+			var series = new ColumnSeries();
+			series.SetCategoryItemsSource(source, item => item.Month, item => item.Value);
+
+			series.SetCategoryItemsSource(source, item => $"2026 {item.Month}", item => item.Value * 2);
+
+			Assert.Equal("2026 Jan", Assert.Single(Assert.IsType<List<string>>(series.XValues)));
+			Assert.Equal(24d, Assert.Single(series.YValues));
 		}
 			
 		[Fact]

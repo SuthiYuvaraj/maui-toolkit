@@ -46,7 +46,6 @@ internal class PickerLayout : SfView, IPickerLayout
     /// </summary>
     /// <param name="pickerViewInfo">The picker view info.</param>
     /// <param name="pickerColumn">The picker column.</param>
-    [RequiresUnreferencedCode("The GetPropertyValue method is not trim compatible")]
     internal PickerLayout(IPicker pickerViewInfo, PickerColumn pickerColumn)
     {
         _pickerViewInfo = pickerViewInfo;
@@ -198,7 +197,6 @@ internal class PickerLayout : SfView, IPickerLayout
     /// Method to update the item source.
     /// </summary>
     /// <param name="isNeedResetColumn">Used to reset the picker scroll view.</param>
-    [RequiresUnreferencedCode("The GetPropertyValue method is not trim compatible")]
     internal void UpdateItemSource(bool isNeedResetColumn)
     {
         ObservableCollection<string> dataSource = new ObservableCollection<string>();
@@ -211,7 +209,7 @@ internal class PickerLayout : SfView, IPickerLayout
                 {
                     if (property == null)
                     {
-                        property = item.GetType().GetProperty(_column.DisplayMemberPath);
+                        property = GetDisplayMemberProperty(item, _column.DisplayMemberPath);
                     }
 
                     if (property == null)
@@ -264,6 +262,12 @@ internal class PickerLayout : SfView, IPickerLayout
         }
 
         TriggerPickerLayoutMeasure();
+    }
+
+    [UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "The DisplayMemberPath API requires the app to preserve the named data model property when trimming.")]
+    static PropertyInfo? GetDisplayMemberProperty(object item, string path)
+    {
+        return item.GetType().GetProperty(path);
     }
 
     /// <summary>

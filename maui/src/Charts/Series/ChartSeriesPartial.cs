@@ -29,6 +29,8 @@ namespace Syncfusion.Maui.Toolkit.Charts
 
 		bool isComplexColorProperty;
 
+		(object Source, Func<object, string> X, Func<object, double> Y)? _categorySelectors;
+
 		#endregion
 
 		#region Internal Properties
@@ -93,6 +95,21 @@ namespace Syncfusion.Maui.Toolkit.Charts
 		#region Methods
 
 		#region Internal Methods
+
+		internal void SetCategorySelectors<T>(IEnumerable<T> source, Func<T, string> xSelector, Func<T, double> ySelector)
+		{
+			_categorySelectors = (source, item => xSelector((T)item), item => ySelector((T)item));
+
+			if (ReferenceEquals(ItemsSource, source))
+			{
+				InvalidateGroupValues();
+				OnBindingPathChanged();
+			}
+			else
+			{
+				ItemsSource = source;
+			}
+		}
 
 #pragma warning disable IDE0060 // Remove unused parameter
 		internal virtual void AddDataPoint(object data, int index, NotifyCollectionChangedEventArgs e)
@@ -265,7 +282,8 @@ namespace Syncfusion.Maui.Toolkit.Charts
 			}
 
 			var colorValues = PointColorValues;
-			var xvalueType = GetArrayPropertyValue(obj, XComplexPaths);
+			var selectors = _categorySelectors;
+			var xvalueType = selectors is { } category ? category.X(obj) : GetArrayPropertyValue(obj, XComplexPaths);
 			if (xvalueType != null)
 				XValueType = GetDataType(xvalueType);
 
@@ -292,8 +310,7 @@ namespace Syncfusion.Maui.Toolkit.Charts
 				case ChartValueType.String:
 					setXValue = () =>
 					{
-						var xVal = GetArrayPropertyValue(obj, XComplexPaths);
-						var xData = xVal as string;
+						var xData = (selectors != null ? xvalueType : GetArrayPropertyValue(obj, XComplexPaths)) as string;
 						if (replace && xValueString != null && xValueString.Count > index)
 						{
 							if (xValueString[index] == xData)
@@ -393,8 +410,9 @@ namespace Syncfusion.Maui.Toolkit.Charts
 				var yValue = SeriesYValues[0];
 				setYValues = () =>
 				{
-					var yVal = GetArrayPropertyValue(obj, tempYPath);
-					double yData = Convert.ToDouble(yVal ?? double.NaN);
+					double yData = selectors is { } ySelectors
+						? ySelectors.Y(obj)
+						: Convert.ToDouble(GetArrayPropertyValue(obj, tempYPath) ?? double.NaN);
 					if (replace && yValue.Count > index)
 					{
 						if (yValue[index] == yData && _isRepeatPoint)
@@ -502,6 +520,12 @@ namespace Syncfusion.Maui.Toolkit.Charts
 
 		internal virtual void GeneratePoints(string[] yPaths, params IList<double>[] yValueLists)
 		{
+			if (_categorySelectors != null && ItemsSource is IEnumerable categorySource)
+			{
+				GenerateCategoryPoints(categorySource, yPaths, yValueLists);
+				return;
+			}
+
 			if (yPaths == null)
 			{
 				return;
@@ -566,6 +590,20 @@ namespace Syncfusion.Maui.Toolkit.Charts
 						GeneratePropertyPoints(yPaths, yLists);
 					}
 				}
+			}
+		}
+
+		void GenerateCategoryPoints(IEnumerable source, string[] yPaths, IList<double>[] yValueLists)
+		{
+			_isComplexXProperty = _isComplexYProperty = isComplexColorProperty = false;
+			SeriesYValues = ActualSeriesYValues = yValueLists;
+			YPaths = yPaths;
+			ActualData ??= [];
+			XValueType = ChartValueType.String;
+
+			foreach (var item in source)
+			{
+				SetIndividualPoint(item, PointsCount, false);
 			}
 		}
 
@@ -1234,7 +1272,7 @@ namespace Syncfusion.Maui.Toolkit.Charts
 			{
 				ComplexPropertyChanged(sender, e);
 			}
-			else if (XBindingPath == e.PropertyName || YPaths != null && YPaths.Contains(e.PropertyName) || PointColorPath == e.PropertyName)
+			else if (_categorySelectors != null || XBindingPath == e.PropertyName || YPaths != null && YPaths.Contains(e.PropertyName) || PointColorPath == e.PropertyName)
 			{
 				int position = -1;
 

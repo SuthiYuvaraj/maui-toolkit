@@ -4,7 +4,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:Syncfusion.Maui.Toolkit.Carousel">
     
-    <local:OrientationToBoolean x:Key="VisualBoolean" />
     <SolidColorBrush x:Key="AccentBrush">#FF4617B4</SolidColorBrush>
     <SolidColorBrush x:Key="UnselectedForeground">#FF121212</SolidColorBrush>
 
@@ -109,7 +108,7 @@
                 <VisualStateGroup x:Name="VisualMode">
                     <VisualState x:Name="Linear">
                         <VisualState.StateTriggers>
-                            <StateTrigger IsActive="{Binding Orientation, RelativeSource={RelativeSource Mode=TemplatedParent}, Converter={StaticResource VisualBoolean}}" />
+                            <StateTrigger x:Name="VerticalOrientationTrigger" />
                         </VisualState.StateTriggers>
                         <VisualState.Setters>
                             <Setter Target="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
