@@ -3084,6 +3084,10 @@ namespace Syncfusion.Maui.Toolkit.Picker
                 UpdatePopupSize();
                 _pickerContainer?.UpdateItemsSource(column._columnIndex);
             }
+			else if (e.PropertyName == nameof(PickerColumn.DisplayMemberSelector))
+			{
+				_pickerContainer?.UpdateItemsSource(column._columnIndex);
+			}
             else if (e.PropertyName == nameof(PickerColumn.Width))
             {
                 UpdatePopupSize();

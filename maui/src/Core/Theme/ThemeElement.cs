@@ -1,4 +1,4 @@
-using System.Diagnostics.CodeAnalysis;
+using System.Reflection;
 using Microsoft.Maui.Controls.Internals;
 
 namespace Syncfusion.Maui.Toolkit.Themes
@@ -71,7 +71,8 @@ namespace Syncfusion.Maui.Toolkit.Themes
 		/// Holds element of setter object, to call apply method
 		/// </summary>
 #if NET8_0_OR_GREATER
-		private static readonly object[] Elements = new object[2];
+		static readonly MethodInfo? ApplyStyleMethod = typeof(Style).GetMethod(
+			"Microsoft.Maui.Controls.IStyle.Apply", BindingFlags.Instance | BindingFlags.NonPublic);
 #else
         private static Object[] elements = new Object[1];
 #endif
@@ -150,7 +151,6 @@ namespace Syncfusion.Maui.Toolkit.Themes
 		/// <param name="bindable">Bindable.</param>
 		/// <param name="oldValue">Old value.</param>
 		/// <param name="newValue">New value.</param>
-		[UnconditionalSuppressMessage("Trimming", "IL2026:Members annotated with 'RequiresUnreferencedCodeAttribute' require dynamic access otherwise can break functionality when trimming application code", Justification = "<Pending>")]
 		private static void OnImplicitStyleChanged(BindableObject bindable, object oldValue, object newValue)
 		{
 			if (bindable is Element element && newValue is Style style && !ApplyStyle(element, style))
@@ -175,15 +175,11 @@ namespace Syncfusion.Maui.Toolkit.Themes
 		/// <param name="element"></param>
 		/// <param name="style"></param>
 		/// <returns></returns>
-		[RequiresUnreferencedCode("The ApplyStyle method is not trim compatible")]
 		private static bool ApplyStyle(Element element, Style style)
 		{
-			var applyMethodInfo = typeof(Style).GetInterface("IStyle")?.GetMethod("Apply");
-
-			if (applyMethodInfo != null)
+			if (ApplyStyleMethod != null)
 			{
-				Elements![0] = element;
-				applyMethodInfo.Invoke(style, Elements);
+				ApplyStyleMethod.Invoke(style, [element, null]);
 
 				return true;
 			}

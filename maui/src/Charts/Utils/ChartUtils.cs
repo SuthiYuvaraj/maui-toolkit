@@ -4,8 +4,6 @@ using Rect = Microsoft.Maui.Graphics.Rect;
 using Microsoft.Maui.Controls.Shapes;
 using Core = Syncfusion.Maui.Toolkit;
 using Syncfusion.Maui.Toolkit.Graphics.Internals;
-using System.Reflection;
-using System.Diagnostics.CodeAnalysis;
 using ITextElement = Syncfusion.Maui.Toolkit.Graphics.Internals.ITextElement;
 
 namespace Syncfusion.Maui.Toolkit.Charts
@@ -382,19 +380,6 @@ namespace Syncfusion.Maui.Toolkit.Charts
 			}
 
 			return inside;
-		}
-
-		[RequiresUnreferencedCode("The IsOverriddenMethod is not trim compatible")]
-		internal static bool IsOverriddenMethod(object classObject, string methodName)
-		{
-			var methodInfo = classObject.GetType().GetMethod(methodName, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
-
-			if (methodInfo == null)
-			{
-				return false;
-			}
-
-			return methodInfo.GetBaseDefinition() != methodInfo;
 		}
 
 		static int GetPointDirection(PointF point1, PointF point2, PointF point3)

@@ -97,7 +97,7 @@ namespace Syncfusion.Maui.Toolkit.Picker
         /// <param name="columnIndex">The updated column index.</param>
         internal void UpdateItemsSource(int columnIndex)
         {
-            if (columnIndex >= Children.Count)
+            if (columnIndex < 0 || columnIndex >= Children.Count)
             {
                 return;
             }
@@ -132,7 +132,7 @@ namespace Syncfusion.Maui.Toolkit.Picker
                 }
 
                 PickerColumn column = _pickerInfo.Columns[e.NewStartingIndex];
-                Insert(e.NewStartingIndex, new PickerLayout(_pickerInfo, column));
+                Insert(e.NewStartingIndex, PickerLayout.Create(_pickerInfo, column));
                 TriggerPickerContainerMeasure();
                 UpdatePickerSelectionViewDraw();
             }
@@ -230,7 +230,7 @@ namespace Syncfusion.Maui.Toolkit.Picker
                 for (int index = Children.Count; index < columnsCount; index++)
                 {
                     PickerColumn pickerColumn = newColumns[index];
-                    Add(new PickerLayout(_pickerInfo, pickerColumn));
+                    Add(PickerLayout.Create(_pickerInfo, pickerColumn));
                 }
             }
 
@@ -414,7 +414,7 @@ namespace Syncfusion.Maui.Toolkit.Picker
         {
             foreach (PickerColumn item in _pickerInfo.Columns)
             {
-                Add(new PickerLayout(_pickerInfo, item));
+                Add(PickerLayout.Create(_pickerInfo, item));
             }
         }
 

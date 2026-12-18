@@ -1,4 +1,3 @@
-﻿using System.Diagnostics.CodeAnalysis;
 
 namespace Syncfusion.Maui.Toolkit.Charts
 {
@@ -113,7 +112,6 @@ namespace Syncfusion.Maui.Toolkit.Charts
 
 		#region Internal Methods
 
-		[RequiresUnreferencedCode("The GenerateVisibleLabels is not trim compatible")]
 		internal override void GenerateVisibleLabels()
 		{
 			var actualLabels = VisibleLabels;
@@ -123,7 +121,7 @@ namespace Syncfusion.Maui.Toolkit.Charts
 				return;
 			}
 
-			_isOverriddenOnCreateLabelsMethod = ChartUtils.IsOverriddenMethod(this, "OnCreateLabels");
+			_isOverriddenOnCreateLabelsMethod = HasDeclaredLabelOverride();
 
 			SmallTickPoints.Clear();
 			double interval = VisibleInterval, position;

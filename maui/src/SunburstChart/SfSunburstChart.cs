@@ -511,6 +511,11 @@ namespace Syncfusion.Maui.Toolkit.SunburstChart
 				null,
                 propertyChanged: OnValuePathChanged);
 
+		/// <summary>Identifies the <see cref="ValueMemberSelector"/> bindable property.</summary>
+		public static readonly BindableProperty ValueMemberSelectorProperty = BindableProperty.Create(
+			nameof(ValueMemberSelector), typeof(Func<object, double>), typeof(SfSunburstChart),
+			propertyChanged: OnValuePathChanged);
+
         /// <summary>
         /// Identifies the <see cref="Levels"/> bindable property.
         /// </summary>
@@ -897,6 +902,13 @@ namespace Syncfusion.Maui.Toolkit.SunburstChart
             get => (string)GetValue(ValueMemberPathProperty);
             set => SetValue(ValueMemberPathProperty, value);
         }
+
+		/// <summary>Gets or sets the reflection-free value selector. Takes precedence over <see cref="ValueMemberPath"/>.</summary>
+		public Func<object, double>? ValueMemberSelector
+		{
+			get => (Func<object, double>?)GetValue(ValueMemberSelectorProperty);
+			set => SetValue(ValueMemberSelectorProperty, value);
+		}
 
         /// <summary>
         /// Gets or sets the levels for the sunburst chart.
@@ -1470,7 +1482,9 @@ namespace Syncfusion.Maui.Toolkit.SunburstChart
             ClearExistingCollections();
 			ClearSegments();
 
-            if (Levels == null || InternalDataSource == null || !InternalDataSource.GetEnumerator().MoveNext() || string.IsNullOrEmpty(ValueMemberPath))
+            var valueSelector = ValueMemberSelector;
+            if (Levels == null || InternalDataSource == null || !InternalDataSource.GetEnumerator().MoveNext() ||
+                (valueSelector is null && string.IsNullOrEmpty(ValueMemberPath)))
             {
                 return;
             }
@@ -1481,7 +1495,8 @@ namespace Syncfusion.Maui.Toolkit.SunburstChart
 
 			for (int i = 0; i < Levels.Count; i++)
 			{
-				if (zoomLevel <= i && Levels[i].GroupingPath != null)
+				var groupSelector = Levels[i].GroupMemberSelector;
+				if (zoomLevel <= i && (Levels[i].GroupingPath != null || groupSelector != null))
 				{
 					if (zoomLevel <= i && _groupItems != null && _groupItems.Count>0)
 					{
@@ -1491,10 +1506,10 @@ namespace Syncfusion.Maui.Toolkit.SunburstChart
 						for (int j = 0; j < _groupItems.Count; j++)
 						{
 							_innerLevel = new SunburstHierarchicalLevel() { CurrentActualData = _groupItems[j].Values, SunburstChart = this };
-							var subItems = _innerLevel.GenerateItem(Levels[i].GroupingPath?.ToString() ?? string.Empty);
+							var subItems = _innerLevel.GenerateItem(Levels[i].GroupingPath, groupSelector);
 							if (subItems != null)
                             {
-                                _innerLevel.GetKeyValue(subItems, ValueMemberPath);
+                                _innerLevel.GetKeyValue(subItems, ValueMemberPath, valueSelector);
 								_groupItems[j].ChildItems = subItems;
 								_innerLevel.GetSliceInfo(subItems, _groupItems[j].ArcStart, _groupItems[j].ArcEnd, _groupItems[j].SliceIndex);
                                 if (subItems.Count > 0)
@@ -1515,9 +1530,10 @@ namespace Syncfusion.Maui.Toolkit.SunburstChart
                     }
                     else
                     {
-                        _groupItems = _innerLevel.GenerateItem(Levels[i].GroupingPath);
-                        _innerLevel.GetKeyValue(_groupItems, ValueMemberPath);
+                        _groupItems = _innerLevel.GenerateItem(Levels[i].GroupingPath, groupSelector);
+                        _innerLevel.GetKeyValue(_groupItems, ValueMemberPath, valueSelector);
 						Levels[i].SunburstItems = _groupItems;
+						Levels[i].SunburstChart = this;
                         var arcStartAngle = SunburstChartUtils.DegreeToRadianConverter(StartAngle);
                         var arcEndAngle = SunburstChartUtils.DegreeToRadianConverter(EndAngle);
                         _innerLevel.GetSliceInfo(_groupItems, arcStartAngle, arcEndAngle, -1);
@@ -2387,13 +2403,8 @@ namespace Syncfusion.Maui.Toolkit.SunburstChart
         {
             if (bindable is SfSunburstChart chart)
             {
-                if (newValue != null)
-                {
-                    chart.ValueMemberPath = (string)newValue;
-                    chart.GenerateSunburstItems();
-                    chart.ScheduleUpdate();
-                }
-
+                chart.GenerateSunburstItems();
+                chart.ScheduleUpdate();
                 chart.OnBindingPathChanged();
             }
         }

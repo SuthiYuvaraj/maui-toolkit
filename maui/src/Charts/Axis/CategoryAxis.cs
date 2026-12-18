@@ -1,5 +1,4 @@
 ﻿using System.Collections;
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
 
@@ -159,7 +158,6 @@ namespace Syncfusion.Maui.Toolkit.Charts
 			}
 		}
 
-		[RequiresUnreferencedCode("The GenerateVisibleLabels is not trim compatible")]
 		internal override void GenerateVisibleLabels()
 		{
 			if (VisibleRange.IsEmpty)
@@ -167,7 +165,7 @@ namespace Syncfusion.Maui.Toolkit.Charts
 				return;
 			}
 
-			_isOverriddenOnCreateLabelsMethod = ChartUtils.IsOverriddenMethod(this, "OnCreateLabels");
+			_isOverriddenOnCreateLabelsMethod = HasDeclaredLabelOverride();
 
 			var actualLabels = VisibleLabels;
 			DoubleRange visibleRange = VisibleRange;

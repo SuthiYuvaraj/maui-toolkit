@@ -69,6 +69,16 @@ namespace Syncfusion.Maui.Toolkit.SparkCharts
 				BindingMode.Default,
 				propertyChanged: OnSparkChartSourcePropertyChanged);
 
+		/// <summary>Identifies the <see cref="XValueSelector"/> bindable property.</summary>
+		public static readonly BindableProperty XValueSelectorProperty = BindableProperty.Create(
+			nameof(XValueSelector), typeof(Func<object, object?>), typeof(SfSparkChart),
+			propertyChanged: OnSparkChartSourcePropertyChanged);
+
+		/// <summary>Identifies the <see cref="YValueSelector"/> bindable property.</summary>
+		public static readonly BindableProperty YValueSelectorProperty = BindableProperty.Create(
+			nameof(YValueSelector), typeof(Func<object, object?>), typeof(SfSparkChart),
+			propertyChanged: OnSparkChartSourcePropertyChanged);
+
 		/// <summary>
 		/// Identifies the ShowAxis bindable property.
 		/// </summary>
@@ -281,6 +291,20 @@ namespace Syncfusion.Maui.Toolkit.SparkCharts
 		{
 			get => (string)GetValue(YBindingPathProperty);
 			set => SetValue(YBindingPathProperty, value);
+		}
+
+		/// <summary>Gets or sets the reflection-free selector for X values. Takes precedence over <see cref="XBindingPath"/>.</summary>
+		public Func<object, object?>? XValueSelector
+		{
+			get => (Func<object, object?>?)GetValue(XValueSelectorProperty);
+			set => SetValue(XValueSelectorProperty, value);
+		}
+
+		/// <summary>Gets or sets the reflection-free selector for Y values. Takes precedence over <see cref="YBindingPath"/>.</summary>
+		public Func<object, object?>? YValueSelector
+		{
+			get => (Func<object, object?>?)GetValue(YValueSelectorProperty);
+			set => SetValue(YValueSelectorProperty, value);
 		}
 
 		/// <summary>
@@ -839,8 +863,8 @@ namespace Syncfusion.Maui.Toolkit.SparkCharts
 			}
 
 			var itemRuntimeType = enumerator.Current?.GetType();
-			Func<object, object?>? getY = string.IsNullOrEmpty(YBindingPath) ? null : GetMethod(itemRuntimeType, YBindingPath);
-			Func<object, object?>? getX = string.IsNullOrEmpty(XBindingPath) ? null : GetMethod(itemRuntimeType, XBindingPath);
+			var getY = YValueSelector ?? ResolveLegacyGetter(itemRuntimeType, YBindingPath, nameof(YBindingPath), nameof(YValueSelector));
+			var getX = XValueSelector ?? ResolveLegacyGetter(itemRuntimeType, XBindingPath, nameof(XBindingPath), nameof(XValueSelector));
 			var sourceYValues = new List<double>();
 			var sourceXValuesRaw = new List<object?>();
 			int categoryIndex = 0;
@@ -878,7 +902,7 @@ namespace Syncfusion.Maui.Toolkit.SparkCharts
 			}
 			while (enumerator.MoveNext());
 
-			bool useCategoryAxis = string.IsNullOrEmpty(XBindingPath) || AxisType == SparkChartAxisType.Category;
+			bool useCategoryAxis = getX is null || AxisType == SparkChartAxisType.Category;
 			if (useCategoryAxis)
 			{
 				for (int i = 0; i < sourceYValues.Count; i++)
@@ -1047,12 +1071,23 @@ namespace Syncfusion.Maui.Toolkit.SparkCharts
 			return new PointF(xVal, yVal);
 		}
 
-		/// <summary>
-		/// Retrieves a property getter delegate for the specified property name.
-		/// </summary>
+		static Func<object, object?>? ResolveLegacyGetter(Type? type, string path, string pathProperty, string selectorProperty)
+		{
+			if (string.IsNullOrEmpty(path))
+			{
+				return null;
+			}
 
-		[UnconditionalSuppressMessage("Trimming", "IL2070: Members that access public properties via reflection require dynamic access annotations to preserve metadata during trimming. The parameter 'type' in 'SfSparkChart.GetMethod(Type, String)' must be annotated with 'DynamicallyAccessedMemberTypes.PublicProperties' to ensure compatibility with trimming tools", Justification = "<Pending>")]
-		private Func<object, object?> GetMethod(Type? type, string propName)
+			if (LegacyMemberPath.IsSupported)
+			{
+				return GetLegacyGetter(type, path);
+			}
+
+			throw LegacyMemberPath.CreateException(pathProperty, selectorProperty);
+		}
+
+		[RequiresUnreferencedCode("SparkChart string paths use reflection on item properties. Use XValueSelector and YValueSelector instead.")]
+		static Func<object, object?> GetLegacyGetter(Type? type, string propName)
 		{
 			if (type == null)
 			{

@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
+using Syncfusion.Maui.Toolkit.Internals;
 
 namespace Syncfusion.Maui.Toolkit.Charts
 {
@@ -198,7 +199,7 @@ namespace Syncfusion.Maui.Toolkit.Charts
 				SeriesYValues[i].RemoveAt(index);
 			}
 
-			if (!string.IsNullOrEmpty(PointColorPath) && IsColorPathSeries)
+			if ((PointColorSelector != null || !string.IsNullOrEmpty(PointColorPath)) && IsColorPathSeries)
 				PointColorValues.RemoveAt(index);
 
 			ActualData?.RemoveAt(index);
@@ -433,7 +434,7 @@ namespace Syncfusion.Maui.Toolkit.Charts
 
 			// Initialize color action with no-op lambda to avoid null reference warnings
 			Action setColorValue = () => { };
-			if (!string.IsNullOrEmpty(PointColorPath) && IsColorPathSeries)
+			if ((PointColorSelector != null || !string.IsNullOrEmpty(PointColorPath)) && IsColorPathSeries)
 			{
 				setColorValue = () =>
 				{
@@ -540,26 +541,28 @@ namespace Syncfusion.Maui.Toolkit.Charts
 
 			for (int i = 0; i < yPaths.Length; i++)
 			{
-				if (string.IsNullOrEmpty(yPaths[i]))
+				var path = yPaths[i];
+				var selector = GetYValueSelector(i);
+				if (string.IsNullOrEmpty(path) && selector == null)
 				{
 					return;
 				}
 
-				YComplexPaths[i] = yPaths[i].Split(['.']);
+				YComplexPaths[i] = string.IsNullOrEmpty(path) ? [] : path.Split(['.']);
 
-				if (yPaths[i].Contains('.', StringComparison.Ordinal))
+				if (path?.Contains('.', StringComparison.Ordinal) == true)
 				{
 					_isComplexYProperty = true;
 				}
 
-				if (yPaths[i].Contains('[', StringComparison.Ordinal))
+				if (path?.Contains('[', StringComparison.Ordinal) == true)
 				{
 					isArrayProperty = true;
 				}
 			}
 
 			// Detect if PointColorPath is complex (contains "." or "[")
-			if (!string.IsNullOrEmpty(PointColorPath))
+			if (PointColorSelector == null && !string.IsNullOrEmpty(PointColorPath))
 			{
 				if (PointColorPath.Contains(".", StringComparison.Ordinal) || PointColorPath.Contains("[", StringComparison.Ordinal))
 				{
@@ -573,16 +576,27 @@ namespace Syncfusion.Maui.Toolkit.Charts
 
 			ActualData ??= [];
 
-			if (ItemsSource != null && !string.IsNullOrEmpty(XBindingPath))
+			if (ItemsSource != null && (XValueSelector != null || !string.IsNullOrEmpty(XBindingPath)))
 			{
 				if (ItemsSource is IEnumerable)
 				{
-					if (XBindingPath.Contains('[', StringComparison.Ordinal) || isArrayProperty || isComplexColorProperty)
+					if (XValueSelector == null && (XBindingPath.Contains('[', StringComparison.Ordinal) || isArrayProperty || isComplexColorProperty))
 					{
+						if (!LegacyMemberPath.IsSupported)
+						{
+							throw LegacyMemberPath.CreateException("Chart string binding paths", "the corresponding typed value selector");
+						}
+
 						GenerateComplexPropertyPoints(yPaths, yLists, GetArrayPropertyValue);
 					}
-					else if (_isComplexXProperty || _isComplexYProperty || isComplexColorProperty)
+					else if (XValueSelector == null && (YValueSelector == null && YValueSelectors == null) &&
+						(_isComplexXProperty || _isComplexYProperty || isComplexColorProperty))
 					{
+						if (!LegacyMemberPath.IsSupported)
+						{
+							throw LegacyMemberPath.CreateException("Chart string binding paths", "the corresponding typed value selector");
+						}
+
 						GenerateComplexPropertyPoints(yPaths, yLists, GetPropertyValue);
 					}
 					else
@@ -672,17 +686,23 @@ namespace Syncfusion.Maui.Toolkit.Charts
 			var currObj = enumerator.Current;
 
 			FastReflection xProperty = new FastReflection();
-			if (!xProperty.SetPropertyName(XBindingPath, currObj) || xProperty.IsArray(currObj))
+			var hasXProperty = XValueSelector != null
+				? xProperty.SetAccessor(XValueSelector)
+				: !string.IsNullOrEmpty(XBindingPath) && xProperty.SetPropertyName(XBindingPath, currObj);
+			if (!hasXProperty || (XValueSelector == null && xProperty.IsArray(currObj)))
 			{
 				return;
 			}
 
 			// Initialize color property accessor if PointColorPath is set
 			FastReflection? colorProperty = null;
-			if (!string.IsNullOrEmpty(PointColorPath) && IsColorPathSeries)
+			if ((PointColorSelector != null || !string.IsNullOrEmpty(PointColorPath)) && IsColorPathSeries)
 			{
 				colorProperty = new FastReflection();
-				if (!colorProperty.SetPropertyName(PointColorPath, currObj) || colorProperty.IsArray(currObj))
+				var hasColorProperty = PointColorSelector != null
+					? colorProperty.SetAccessor(PointColorSelector)
+					: colorProperty.SetPropertyName(PointColorPath, currObj);
+				if (!hasColorProperty || (PointColorSelector == null && colorProperty.IsArray(currObj)))
 				{
 					colorProperty = null;
 				}
@@ -711,7 +731,7 @@ namespace Syncfusion.Maui.Toolkit.Charts
 			var yProperties = new List<FastReflection>();
 			if (IsMultipleYPathRequired)
 			{
-				if (string.IsNullOrEmpty(yPaths[0]))
+				if (string.IsNullOrEmpty(yPaths[0]) && GetYValueSelector(0) == null)
 				{
 					return;
 				}
@@ -719,7 +739,11 @@ namespace Syncfusion.Maui.Toolkit.Charts
 				for (int i = 0; i < yPaths.Length; i++)
 				{
 					var fastReflection = new FastReflection();
-					if (!fastReflection.SetPropertyName(yPaths[i], currObj) || fastReflection.IsArray(currObj))
+					var selector = GetYValueSelector(i);
+					var hasYProperty = selector != null
+						? fastReflection.SetAccessor(selector)
+						: fastReflection.SetPropertyName(yPaths[i], currObj);
+					if (!hasYProperty || (selector == null && fastReflection.IsArray(currObj)))
 					{
 						return;
 					}
@@ -728,16 +752,21 @@ namespace Syncfusion.Maui.Toolkit.Charts
 			}
 			else
 			{
-				if (string.IsNullOrEmpty(yPaths[0]))
+				if (string.IsNullOrEmpty(yPaths[0]) && GetYValueSelector(0) == null)
 				{
 					return;
 				}
 
 				var yProperty = new FastReflection();
-				if (!yProperty.SetPropertyName(yPaths[0], currObj) || yProperty.IsArray(currObj))
+				var selector = GetYValueSelector(0);
+				var hasYProperty = selector != null
+					? yProperty.SetAccessor(selector)
+					: yProperty.SetPropertyName(yPaths[0], currObj);
+				if (!hasYProperty || (selector == null && yProperty.IsArray(currObj)))
 				{
 					return;
 				}
+
 				yProperties.Add(yProperty);
 			}
 
@@ -803,7 +832,7 @@ namespace Syncfusion.Maui.Toolkit.Charts
 
 			// Define the loop body action (prevents per-iteration checks)
 			Action processItem;
-			if (!string.IsNullOrEmpty(PointColorPath) && IsColorPathSeries)
+			if ((PointColorSelector != null || !string.IsNullOrEmpty(PointColorPath)) && IsColorPathSeries)
 			{
 				processItem = () =>
 				{
@@ -844,6 +873,16 @@ namespace Syncfusion.Maui.Toolkit.Charts
 			HookPropertyChangedEvent(ListenPropertyChange);
 		}
 
+		Func<object, object?>? GetYValueSelector(int index)
+		{
+			if (YValueSelectors is { } selectors && index < selectors.Length)
+			{
+				return selectors[index];
+			}
+
+			return index == 0 ? YValueSelector : null;
+		}
+
 		internal virtual void GenerateComplexPropertyPoints(string[] yPaths, IList<double>[] yLists, GetReflectedProperty? getPropertyValue)
 		{
 			var enumerable = ItemsSource as IEnumerable;
@@ -873,6 +912,7 @@ namespace Syncfusion.Maui.Toolkit.Charts
 					this.ActualXValues = this.XValues = new List<double>();
 				}
 			}
+
 			else
 			{
 				if (!(XValues is List<string>))
